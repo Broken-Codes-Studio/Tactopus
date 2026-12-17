@@ -1,8 +1,9 @@
 namespace Addons.Tactopus.TacticalSystem;
 
+using Godot;
+
 using System;
 using System.Collections.Generic;
-using Godot;
 
 /// <summary>Shared runtime controller used by the 2D and 3D region nodes.</summary>
 internal sealed class TacticalRegionBase

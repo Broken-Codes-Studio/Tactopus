@@ -1,8 +1,13 @@
 namespace Addons.Tactopus.TacticalSystem;
 
+using Godot;
+
 using System;
 using System.Collections.Generic;
-using Godot;
+
+#if TOOLS
+using Addons.Tactopus.Editor;
+#endif
 
 /// <summary>Central tactical and spawn point region for 2D scenes. Marker positions use their X and Y components.</summary>
 [Tool]
@@ -93,16 +98,16 @@ public partial class TacticalRegion2D : Node2D
 
         foreach (MarkerPointResource? point in _area.MarkerPoints)
         {
-            if (point == null || !point.Enabled)
+            if (point == null)
                 continue;
 
+            // Disabled markers stay visible (faded) so they can still be found, selected and re-enabled.
             Vector2 position = new(point.Position.X, point.Position.Y);
-            Color color = point is SpawnPointResource
-                ? new Color(0.95f, 0.62f, 0.16f)
-                : new Color(0.18f, 0.78f, 0.35f);
+            Color color = TacticalMarkerStyle.GetColor(point);
+            Color outline = point.Enabled ? Colors.White : new Color(Colors.White, TacticalMarkerStyle.DISABLED_ALPHA);
 
             DrawCircle(position, 7f, color);
-            DrawArc(position, 9f, 0f, Mathf.Tau, 24, Colors.White, 1.5f);
+            DrawArc(position, 9f, 0f, Mathf.Tau, 24, outline, 1.5f);
         }
 #endif
     }

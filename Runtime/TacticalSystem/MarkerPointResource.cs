@@ -4,7 +4,6 @@ using Godot;
 
 /// <summary>Base data resource for a marker stored inside a tactical area.</summary>
 [Tool]
-[GlobalClass]
 public abstract partial class MarkerPointResource : Resource
 {
     private Vector3 _position = Vector3.Zero;

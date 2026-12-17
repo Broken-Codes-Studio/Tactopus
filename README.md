@@ -57,7 +57,7 @@ You can integrate Tactopus into your existing AI architecture without replacing 
 
 ## 🚧 Development Status
 
-<badge color="warning">Early Development · v0.1</badge>
+<badge color="warning">Early Development · v0.2</badge>
 
 Tactopus is functional, but still under active development.
 
@@ -67,17 +67,11 @@ Tactopus is functional, but still under active development.
 | Tactical Positioning (2D) | Implemented |
 | Tactical Positioning (3D) | Implemented |
 | Resource-based configuration | Implemented |
-| Editor integration and ode/resource registration | Planned |
-| Viewport visualization and editing | Planned |
+| Viewport visualization and editing | Implemented |
+| Node/resource registration | Planned|
+| Node/Resource/Button icons | Planned|
 
-**Planned Editor Support**
-
-Future versions aim to provide dedicated editor tools for working with tactical positions directly in the viewport, including:
-
-- Visualizing tactical areas and points.
-- Selecting existing points.
-- Adding and removing points.
-- Editing tactical points directly in the editor.
+> Future versions aim to provide plugin level godot object registration and add icons.
 
 ## 💾 Installation
 

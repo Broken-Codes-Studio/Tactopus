@@ -1,7 +1,8 @@
 namespace Addons.Tactopus.TacticalSystem;
 
-using System;
 using Godot;
+
+using System;
 
 /// <summary>Describes an agent's request for a tactical position.</summary>
 public sealed class TacticalPositionQuery

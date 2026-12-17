@@ -1,8 +1,9 @@
 namespace Addons.Tactopus.TacticalSystem;
 
+using Godot;
+
 using System;
 using System.Collections.Generic;
-using Godot;
 
 /// <summary>Stores marker resources and evaluates tactical and spawn position requests for a region.</summary>
 [Tool]
