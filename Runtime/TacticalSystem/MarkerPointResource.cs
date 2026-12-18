@@ -3,7 +3,7 @@ namespace Addons.Tactopus.TacticalSystem;
 using Godot;
 
 /// <summary>Base data resource for a marker stored inside a tactical area.</summary>
-[Tool]
+[Tool, GlobalClass, Icon("uid://cxr50skjypmp8")]
 public abstract partial class MarkerPointResource : Resource
 {
     private Vector3 _position = Vector3.Zero;

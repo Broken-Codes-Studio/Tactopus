@@ -1,8 +1,10 @@
 #if TOOLS
 namespace Addons.Tactopus;
+
 using Godot;
 
 using Editor;
+
 using Addons.Tactopus.TacticalSystem;
 using Addons.Tactopus.TokenSystem;
 
@@ -15,6 +17,62 @@ using Addons.Tactopus.TokenSystem;
 [Tool]
 public partial class Tactopus : EditorPlugin
 {
+
+    #region Structs
+
+    private record class ObjectRegistry
+    {
+        public required Script ScriptObj { get; init; }
+        public required string Type { get; init; }
+        public required string Base { get; init; }
+        public Texture2D? Icon { get; init; } = null;
+    }
+
+    #endregion
+
+    #region Statics
+
+    private static readonly ObjectRegistry _tacticalRegion2D = new()
+    {
+        ScriptObj = ResourceLoader.Load<Script>("uid://dumheiu0lrakj"),
+        Type = "TacticalRegion2D",
+        Base = "Node2D",
+        Icon = ResourceLoader.Load<Texture2D>("uid://mt8eqyytns4x")
+    };
+    private static readonly ObjectRegistry _tacticalRegion3D = new()
+    {
+        ScriptObj = ResourceLoader.Load<Script>("uid://by2i6hy5q4i8"),
+        Type = "TacticalRegion3D",
+        Base = "Node3D",
+        Icon = ResourceLoader.Load<Texture2D>("uid://bqejpym6gxyng")
+    };
+    // private static readonly ObjectRegistry _tacticalArea = new()
+    // {
+    //     ScriptObj = ResourceLoader.Load<Script>("uid://c48vub4l5nsv5"),
+    //     Type = "TacticalAreaResource",
+    //     Base = "Resource"
+    // };
+    // private static readonly ObjectRegistry _markerPoint = new()
+    // {
+    //     ScriptObj = ResourceLoader.Load<Script>("uid://0xwqtkpwa3mg"),
+    //     Type = "MarkerPointResource",
+    //     Base = "Resource"
+    // };
+    // private static readonly ObjectRegistry _tacticalPoint = new()
+    // {
+    //     ScriptObj = ResourceLoader.Load<Script>("uid://bm0tkb55naw1"),
+    //     Type = "TacticalPointResource",
+    //     Base = "MarkerPointResource"
+    // };
+    // private static readonly ObjectRegistry _spawnPoint = new()
+    // {
+    //     ScriptObj = ResourceLoader.Load<Script>("uid://ciq0c5nefdx06"),
+    //     Type = "SpawnPointResource",
+    //     Base = "MarkerPointResource"
+    // };
+
+    #endregion
+
     private TacticalEditorState? _state;
     private TacticalAreaEditor? _areaEditor;
     private TacticalRegionGizmoPlugin? _gizmoPlugin;
@@ -29,6 +87,8 @@ public partial class Tactopus : EditorPlugin
     /// <inheritdoc/>
     public override void _EnterTree()
     {
+        _registerObjects();
+
         _state = new TacticalEditorState();
         _areaEditor = new TacticalAreaEditor(GetUndoRedo());
 
@@ -50,8 +110,9 @@ public partial class Tactopus : EditorPlugin
     /// <inheritdoc/>
     public override void _ExitTree()
     {
-        if (_state != null)
-            _state.SelectionChanged -= _onSelectionChanged;
+        _unregisterObjects();
+
+        _state?.SelectionChanged -= _onSelectionChanged;
 
         if (_gizmoPlugin != null)
             RemoveNode3DGizmoPlugin(_gizmoPlugin);
@@ -137,6 +198,26 @@ public partial class Tactopus : EditorPlugin
             region3D.UpdateGizmos();
 
         UpdateOverlays();
+    }
+
+    private void _registerObjects()
+    {
+        AddCustomType(_tacticalRegion2D.Type, _tacticalRegion2D.Base, _tacticalRegion2D.ScriptObj, _tacticalRegion2D.Icon);
+        AddCustomType(_tacticalRegion3D.Type, _tacticalRegion3D.Base, _tacticalRegion3D.ScriptObj, _tacticalRegion3D.Icon);
+        // AddCustomType(_tacticalArea.Type, _tacticalArea.Base, _tacticalArea.ScriptObj, _tacticalArea.Icon);
+        // AddCustomType(_markerPoint.Type, _markerPoint.Base, _markerPoint.ScriptObj, _markerPoint.Icon);
+        // AddCustomType(_tacticalPoint.Type, _tacticalPoint.Base, _tacticalPoint.ScriptObj, _tacticalPoint.Icon);
+        // AddCustomType(_spawnPoint.Type, _spawnPoint.Base, _spawnPoint.ScriptObj, _spawnPoint.Icon);
+    }
+
+    private void _unregisterObjects()
+    {
+        RemoveCustomType(_tacticalRegion2D.Type);
+        RemoveCustomType(_tacticalRegion3D.Type);
+        // RemoveCustomType(_tacticalArea.Type);
+        // RemoveCustomType(_markerPoint.Type);
+        // RemoveCustomType(_tacticalPoint.Type);
+        // RemoveCustomType(_spawnPoint.Type);
     }
 }
 #endif

@@ -6,8 +6,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>Stores marker resources and evaluates tactical and spawn position requests for a region.</summary>
-[Tool]
-[GlobalClass]
+[Tool, GlobalClass, Icon("uid://bi6s5uip8v1mw")]
 public partial class TacticalAreaResource : Resource
 {
     private Godot.Collections.Array<MarkerPointResource> _markerPoints = new();

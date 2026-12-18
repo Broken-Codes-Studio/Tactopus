@@ -5,8 +5,7 @@ using Godot;
 using System;
 
 /// <summary>Resource describing a tactical position and the conditions under which agents may claim it.</summary>
-[Tool]
-[GlobalClass]
+[Tool, GlobalClass, Icon("uid://cn4vtriabo2sg")]
 public partial class TacticalPointResource : MarkerPointResource
 {
     private int _maxAgentCapacity = 1;

@@ -5,7 +5,7 @@
   <a href="LICENSE">
 	<img alt="GitHub License" src="https://img.shields.io/github/license/Broken-Codes-Studio/Tactopus">
   </a>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.1-orange">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.3-orange">
 </p>
 
 # 🐙 What is it?
@@ -57,9 +57,9 @@ You can integrate Tactopus into your existing AI architecture without replacing 
 
 ## 🚧 Development Status
 
-<badge color="warning">Early Development · v0.2</badge>
+<badge color="warning">Early Development · v0.3</badge>
 
-Tactopus is functional, but still under active development.
+Tactopus is functional and actively developed. Its core systems and editor integration are implemented, with further improvements planned.
 
 | Feature | Status |
 | --- | --- |
@@ -68,10 +68,25 @@ Tactopus is functional, but still under active development.
 | Tactical Positioning (3D) | Implemented |
 | Resource-based configuration | Implemented |
 | Viewport visualization and editing | Implemented |
-| Node/resource registration | Planned|
-| Node/Resource/Button icons | Planned|
+| Node registration | Implemented |
+| Resource registration | Implemented |
+| Node and resource icons | Implemented |
+| Editor tool button icons | Planned |
+| Editor quality-of-life improvements | Planned |
+| Tactical query improvements | Planned |
+| Batch and asynchronous parallel processing | Planned |
+| CPU-specific optimizations (SSE / AVX2) | Planned |
 
-> Future versions aim to provide plugin level godot object registration and add icons.
+> ℹ️ **Note:** Due to Godot 4.x .NET limitations, Tactopus uses `addCustomType()` to register custom nodes and `[GlobalClass]` attributes to expose custom resources. These registration mechanisms are handled separately.
+
+### 🔭 What's Next?
+
+Future development focuses on improving editor usability, query flexibility, and runtime performance.
+
+- **Editor improvements:** Add icons to editor tool buttons and introduce quality-of-life features.
+- **Smarter tactical queries:** Improve query capabilities, filtering, and candidate evaluation.
+- **Parallel processing:** Introduce batch operations and asynchronous parallel processing where appropriate.
+- **CPU optimizations:** Optimize performance based on processor capabilities, including different instruction set implementations such as SSE and AVX2.
 
 ## 💾 Installation
 
@@ -90,8 +105,6 @@ git submodule update --init --recursive
 2. Extract the archive.
 3. Copy the `Tactopus` folder into your project's `addons` directory.
 4. Build your Godot .NET project.
-
-> ℹ️ **Note:** Tactopus currently uses C# `[GlobalClass]` attributes to expose its custom nodes and resources to Godot. Automatic registration through an add-on script and dedicated editor integration are not implemented yet.
 
 ## 🙏 Credits
 

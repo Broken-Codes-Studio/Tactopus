@@ -7,7 +7,6 @@ using System.Collections.Generic;
 
 /// <summary>Central tactical and spawn point region for 3D scenes.</summary>
 [Tool]
-[GlobalClass]
 public partial class TacticalRegion3D : Node3D
 {
     private TacticalRegionBase? _controller;

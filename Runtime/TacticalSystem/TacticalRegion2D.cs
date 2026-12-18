@@ -11,7 +11,6 @@ using Addons.Tactopus.Editor;
 
 /// <summary>Central tactical and spawn point region for 2D scenes. Marker positions use their X and Y components.</summary>
 [Tool]
-[GlobalClass]
 public partial class TacticalRegion2D : Node2D
 {
     private TacticalRegionBase? _controller;
