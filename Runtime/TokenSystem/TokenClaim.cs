@@ -14,10 +14,10 @@ using Utility;
 public sealed class TokenClaim<T> where T : Enum
 {
     /// <summary>Raised after this claim expires through either its lifespan or cooldown timer.</summary>
-    public Action? OnClaimExpired;
+    public Action? OnClaimExpired { get; set; }
 
     /// <summary>Raised when this claim is released for any reason.</summary>
-    public Action? OnClaimReleased;
+    public Action? OnClaimReleased { get; set; }
 
     /// <summary>The agent that owns this reservation.</summary>
     public readonly Node Attacker;
@@ -272,7 +272,7 @@ public sealed class TokenClaim<T> where T : Enum
             duration <= TimeSpan.FromMilliseconds(uint.MaxValue - 1d).TotalSeconds;
     }
 
-    private void _invokeCallbacks(Action? callbacks, string callbackName)
+    private static void _invokeCallbacks(Action? callbacks, string callbackName)
     {
         if (callbacks == null)
             return;

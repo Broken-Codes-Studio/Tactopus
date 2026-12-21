@@ -20,12 +20,12 @@ public partial class Tactopus : EditorPlugin
 
     #region Structs
 
-    private record class ObjectRegistry
+    private sealed record class ObjectRegistry
     {
         public required Script ScriptObj { get; init; }
         public required string Type { get; init; }
         public required string Base { get; init; }
-        public Texture2D? Icon { get; init; } = null;
+        public Texture2D? Icon { get; init; }
     }
 
     #endregion
@@ -152,8 +152,7 @@ public partial class Tactopus : EditorPlugin
         _region = region;
 
         // A selection belongs to one region; do not carry it over to another one.
-        if (_state != null)
-            _state.Selected = null;
+        _state?.Selected = null;
     }
 
     /// <inheritdoc/>

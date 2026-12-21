@@ -132,11 +132,7 @@ public sealed class TokenHandler<T> : IDisposable where T : Enum
         _pools.Clear();
     }
 
-    private void _throwIfDisposed()
-    {
-        if (_isDisposed)
-            throw new ObjectDisposedException(nameof(TokenHandler<T>));
-    }
+    private void _throwIfDisposed() => ObjectDisposedException.ThrowIf(_isDisposed, this);
 
     private static void _validateMultiplier(float value, string parameterName)
     {
