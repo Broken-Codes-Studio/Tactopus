@@ -48,6 +48,17 @@ public partial class TacticalRegion3D : Node3D
     public bool TryClaimPosition(TacticalPositionQuery query, out TacticalPositionResult result)
         => _getController().TryClaimPosition(query, out result);
 
+    /// <summary>Claims a point or replaces the agent's existing role assignment if invalid or significantly outscored.</summary>
+    /// <param name="query">The agent, role, target and selection constraints.</param>
+    /// <param name="minimumImprovement">Score margin required to switch a valid claim. Positive infinity keeps it until invalid.</param>
+    /// <param name="result">The retained or newly claimed point and its world position.</param>
+    /// <returns>Whether the agent holds a suitable point after evaluation.</returns>
+    public bool TryUpdatePosition(TacticalPositionQuery query, float minimumImprovement, out TacticalPositionResult result)
+        => _getController().TryClaimPosition(query, out result, MathF.Max(0f, minimumImprovement));
+
+    /// <summary>Revision of released slots, allowing waiting agents to retry without polling all points.</summary>
+    public ulong ReleaseVersion => _getController().ReleaseVersion;
+
     /// <summary>Releases a position claim held by an agent.</summary>
     public bool ReleasePosition(Node agent, TacticalPointResource position)
         => _getController().ReleasePosition(agent, position);

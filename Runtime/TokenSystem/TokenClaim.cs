@@ -20,18 +20,23 @@ public sealed class TokenClaim<T> where T : Enum
     public Action? OnClaimReleased { get; set; }
 
     /// <summary>The agent that owns this reservation.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly Node Attacker;
 
     /// <summary>The target whose token pool issued this reservation.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly Node Target;
 
     /// <summary>The token category reserved by this claim.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly T TokenTypesEnum;
 
     /// <summary>The amount of capacity occupied by this claim.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly ushort Cost;
 
     /// <summary>The generation-safe identifier of this claim.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly GenerationalId Handle;
 
     /// <summary>The currently configured lifespan interval, in seconds.</summary>
@@ -133,7 +138,7 @@ public sealed class TokenClaim<T> where T : Enum
     /// <summary>
     /// Marks this claim as used and starts its captured cooldown, if one is configured.
     /// With a positive cooldown, the lifespan timer is stopped and a separate cooldown timer takes over.
-    /// When cooldown is zero, the original lifespan timer remains responsible for releasing the claim.
+    /// A zero cooldown releases the claim immediately, even when the lifespan is unlimited.
     /// A claim can only be marked used once.
     /// </summary>
     /// <returns><see langword="true"/> when this active claim was marked used; otherwise <see langword="false"/>.</returns>

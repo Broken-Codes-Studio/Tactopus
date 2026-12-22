@@ -102,39 +102,46 @@ public sealed class TokenPool<T> where T : Enum
     }
 
     /// <summary>Attempts to reserve capacity synchronously.</summary>
-    /// <param name="attacker">The agent requesting capacity.</param>
-    /// <param name="cost">The amount of capacity to reserve.</param>
-    /// <param name="claim">Receives the acquired claim when successful.</param>
-    /// <param name="lifespan">The initial claim lifespan in seconds. A non-positive value disables automatic lifespan expiration.</param>
-    /// <param name="cooldownDuration">An optional per-claim cooldown in seconds. When omitted, the pool's current default is captured.</param>
+    /// <param name="request">The request data.</param>
+    /// <param name="claim">The reservation on success, otherwise null.</param>
     public bool TryAcquire(
-        Node attacker,
-        ushort cost,
-        [NotNullWhen(true)] out TokenClaim<T>? claim,
-        float lifespan = 3.0f,
-        float? cooldownDuration = null)
+        TokenRequest<T> request,
+        [NotNullWhen(true)] out TokenClaim<T>? claim)
     {
         claim = null;
-        float resolvedCooldown = cooldownDuration ?? CooldownDuration;
-        if (_isInvalidated || attacker == null || !GodotObject.IsInstanceValid(attacker) ||
-            Target == null || !GodotObject.IsInstanceValid(Target) || cost == 0 ||
-            !float.IsFinite(lifespan) || lifespan > TimeSpan.FromMilliseconds(uint.MaxValue - 1d).TotalSeconds ||
+        float resolvedCooldown = request.CooldownDuration ?? CooldownDuration;
+        if (_isInvalidated || request.Attacker == null || !GodotObject.IsInstanceValid(request.Attacker) ||
+            Target == null || !GodotObject.IsInstanceValid(Target) || request.Cost == 0 ||
+            !float.IsFinite(request.Lifespan) || request.Lifespan > TimeSpan.FromMilliseconds(uint.MaxValue - 1d).TotalSeconds ||
             !_isValidCooldown(resolvedCooldown))
             return false;
 
         // No await, yield, or user callback occurs between checking and reserving capacity.
-        if (UsedCapacity + cost > EffectiveCapacity)
+        if (UsedCapacity + request.Cost > EffectiveCapacity)
             return false;
 
         if (!_tryGenerateClaimHandle(out GenerationalId handle))
             return false;
 
         TokenClaim<T> newClaim = new(
-            this, attacker, Target, TokenTypesEnum, cost, handle, lifespan, resolvedCooldown);
+            this, request.Attacker, Target, TokenTypesEnum, request.Cost, handle, request.Lifespan, resolvedCooldown);
         _activeClaims.Add(handle.Value, newClaim);
-        UsedCapacity += cost;
+        UsedCapacity += request.Cost;
         claim = newClaim;
         return true;
+    }
+
+    /// <summary>Checks whether this attacker still occupies a slot, including during cooldown.</summary>
+    /// <param name="attacker">Agent that requested the reservation.</param>
+    /// <returns>True until the attacker's final claim in this pool is released or expires.</returns>
+    public bool HasClaim(Node attacker)
+    {
+        foreach (TokenClaim<T> claim in _activeClaims.Values)
+        {
+            if (claim.Attacker == attacker)
+                return true;
+        }
+        return false;
     }
 
     internal bool Release(TokenClaim<T> claim) => Release(claim.Handle);

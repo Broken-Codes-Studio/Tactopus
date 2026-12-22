@@ -6,9 +6,11 @@ using Godot;
 public sealed class SpawnPositionQuery
 {
     /// <summary>The role required at the spawn point.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly StringName Role;
 
     /// <summary>The spawn point identifier to look up.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly StringName SpawnPointId;
 
     /// <summary>Creates a spawn position query.</summary>

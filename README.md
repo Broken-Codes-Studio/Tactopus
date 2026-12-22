@@ -5,7 +5,7 @@
   <a href="LICENSE">
 	<img alt="GitHub License" src="https://img.shields.io/github/license/Broken-Codes-Studio/Tactopus">
   </a>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.3-orange">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.3.1-orange">
 </p>
 
 # 🐙 What is it?
@@ -57,7 +57,7 @@ You can integrate Tactopus into your existing AI architecture without replacing 
 
 ## 🚧 Development Status
 
-<badge color="warning">Early Development · v0.3</badge>
+<badge color="warning">Early Development · v0.3.1</badge>
 
 Tactopus is functional and actively developed. Its core systems and editor integration are implemented, with further improvements planned.
 

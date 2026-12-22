@@ -13,6 +13,7 @@ using Utility;
 public sealed class TokenHandler<T> : IDisposable where T : Enum
 {
     private readonly Dictionary<T, TokenPool<T>> _pools = new();
+    private readonly HashSet<T> _configuredCooldowns = new();
     private float _aggressionMultiplier = 1.0f;
     private float _cooldownDuration;
     private bool _isDisposed;
@@ -27,9 +28,8 @@ public sealed class TokenHandler<T> : IDisposable where T : Enum
     public bool IsDisposed => _isDisposed;
 
     /// <summary>
-    /// Gets or sets the default cooldown assigned to newly acquired claims.
-    /// Changes update the defaults on all currently managed pools; existing claims retain their captured values.
-    /// A value of zero disables cooldown timers.
+    /// Default cooldown for pools without an explicit duration. Changing it leaves configured
+    /// pools and existing claims intact. Zero disables cooldown timers for inheriting pools.
     /// </summary>
     public float CooldownDuration
     {
@@ -41,7 +41,10 @@ public sealed class TokenHandler<T> : IDisposable where T : Enum
             _cooldownDuration = value;
 
             foreach (TokenPool<T> pool in _pools.Values)
-                pool.CooldownDuration = value;
+            {
+                if (!_configuredCooldowns.Contains(pool.TokenTypesEnum))
+                    pool.CooldownDuration = value;
+            }
         }
     }
 
@@ -67,60 +70,65 @@ public sealed class TokenHandler<T> : IDisposable where T : Enum
     /// <param name="definition">A mapping of token categories to their base capacities.</param>
     /// <param name="cooldownDuration">Optional cooldown in seconds, started when a claim is marked used. Zero disables the feature.</param>
     public TokenHandler(Node target, Dictionary<T, ushort> definition, float cooldownDuration = 0f)
+        : this(target, definition, cooldownDuration, null)
+    {
+    }
+
+    /// <summary>Initializes each pool with its own cooldown or the shared fallback.</summary>
+    /// <param name="target">The target whose token capacity is managed.</param>
+    /// <param name="definition">Base capacity by token category.</param>
+    /// <param name="cooldownDuration">Fallback duration in seconds for unlisted categories.</param>
+    /// <param name="poolCooldowns">Optional per-category seconds, including zero for immediate reuse.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A configured duration is outside the timer range.</exception>
+    public TokenHandler(Node target, Dictionary<T, ushort> definition, float cooldownDuration,
+        IReadOnlyDictionary<T, float>? poolCooldowns)
     {
         Target = target ?? throw new ArgumentNullException(nameof(target));
         ArgumentNullException.ThrowIfNull(definition);
         _validateCooldown(cooldownDuration, nameof(cooldownDuration));
         _cooldownDuration = cooldownDuration;
 
-        foreach (KeyValuePair<T, ushort> capacityDefinition in definition)
-            _createPool(capacityDefinition.Key, capacityDefinition.Value);
+        foreach (var (type, capacity) in definition)
+        {
+            float duration = cooldownDuration;
+            if (poolCooldowns != null && poolCooldowns.TryGetValue(type, out float configured))
+            {
+                _configuredCooldowns.Add(type);
+                duration = configured;
+            }
+
+            _pools.Add(type, new TokenPool<T>(type, Target, capacity, _aggressionMultiplier, duration));
+        }
     }
 
     /// <summary>Attempts a synchronous reservation in the pool for the specified token category.</summary>
-    /// <param name="attacker">The agent requesting capacity.</param>
-    /// <param name="tokenTypes">The token category to reserve.</param>
-    /// <param name="cost">The amount of capacity to reserve.</param>
-    /// <param name="claim">The resulting claim when acquisition succeeds.</param>
-    /// <param name="lifespan">The initial claim lifespan in seconds. Values less than or equal to zero disable automatic lifespan expiration until renewed.</param>
-    /// <param name="cooldownDuration">An optional per-claim cooldown in seconds. When omitted, the selected pool's current default is captured.</param>
+    /// <param name="request">The request data.</param>
+    /// <param name="claim">The reservation on success, otherwise null.</param>
     public bool TryAcquire(
-        Node attacker,
-        T tokenTypes,
-        ushort cost,
-        [NotNullWhen(true)] out TokenClaim<T>? claim,
-        float lifespan = 3.0f,
-        float? cooldownDuration = null)
+        TokenRequest<T> request,
+        [NotNullWhen(true)] out TokenClaim<T>? claim)
     {
         claim = null;
 
-        if (_isDisposed || attacker == null || !GodotObject.IsInstanceValid(attacker) ||
-            Target == null || !GodotObject.IsInstanceValid(Target) || cost == 0)
+        if (_isDisposed || request.Attacker == null || !GodotObject.IsInstanceValid(request.Attacker) ||
+            Target == null || !GodotObject.IsInstanceValid(Target) || request.Cost == 0)
             return false;
 
-        if (_tryGetPool(tokenTypes, out TokenPool<T>? pool))
-            return pool.TryAcquire(attacker, cost, out claim, lifespan, cooldownDuration);
+        if (_tryGetPool(request.TokenType, out TokenPool<T>? pool))
+            return pool.TryAcquire(request, out claim);
 
         return false;
     }
 
     /// <summary>Releases a reservation using its token category and generation-safe handle.</summary>
     public bool ReleaseToken(T attackType, GenerationalId handle) => _pools.TryGetValue(attackType, out TokenPool<T>? pool) && pool.Release(handle);
-    
+
     /// <summary>Mark a claimed token as used, using its token category and generation-safe handle.</summary>
     public bool MarkTokenAsUsed(T attackType, GenerationalId handle) => _pools.TryGetValue(attackType, out TokenPool<T>? pool) && pool.MarkTokenAsUsed(handle);
 
     private bool _tryGetPool(T tokenTypes, [NotNullWhen(true)] out TokenPool<T>? pool) => _pools.TryGetValue(tokenTypes, out pool);
 
-    private void _createPool(T tokenTypes, ushort capacity)
-    {
-        if (_pools.ContainsKey(tokenTypes))
-            return;
-
-        _pools[tokenTypes] = new(tokenTypes, Target, capacity, _aggressionMultiplier, _cooldownDuration);
-    }
-
-    /// <summary>Invalidates all outstanding claims and prevents future acquisitions.</summary>
+    /// <summary>Invalidates every outstanding claim and stops all pool timers.</summary>
     public void Dispose()
     {
         if (_isDisposed)

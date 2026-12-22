@@ -9,6 +9,7 @@ using System.Collections.Generic;
 [Tool, GlobalClass, Icon("uid://bi6s5uip8v1mw")]
 public partial class TacticalAreaResource : Resource
 {
+
     private Godot.Collections.Array<MarkerPointResource> _markerPoints = new();
     private float _agentProximityWeight = 1f;
     private float _targetDistanceWeight = 1f;
@@ -94,6 +95,16 @@ public partial class TacticalAreaResource : Resource
         IReadOnlyDictionary<ulong, int> occupancies,
         Func<Vector3, Vector3> toWorldPosition,
         Func<Node, Vector3> getNodeWorldPosition)
+        => FindBestTacticalPoint(query, occupancies, toWorldPosition, getNodeWorldPosition, null, 0f);
+
+    /// <summary>Scores a replacement with the owner's slot available and a margin favoring its current point.</summary>
+    internal TacticalPointResource? FindBestTacticalPoint(
+        TacticalPositionQuery query,
+        IReadOnlyDictionary<ulong, int> occupancies,
+        Func<Vector3, Vector3> toWorldPosition,
+        Func<Node, Vector3> getNodeWorldPosition,
+        TacticalPointResource? current,
+        float minimumImprovement)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(occupancies);
@@ -109,27 +120,48 @@ public partial class TacticalAreaResource : Resource
         TacticalPointResource? bestPoint = null;
         float bestScore = float.NegativeInfinity;
 
+        // Validate the held slot first so a committed agent can skip every other visibility and path test.
+        if (current != null && scorePoint(current) is float currentScore)
+        {
+            if (float.IsPositiveInfinity(minimumImprovement))
+                return current;
+
+            bestPoint = current;
+            bestScore = currentScore + minimumImprovement;
+        }
+
         foreach (MarkerPointResource? marker in MarkerPoints)
         {
-            if (marker is not TacticalPointResource point ||
-                !GodotObject.IsInstanceValid(point) || !point.Enabled || !point.SupportsRole(query.Role))
-                continue;
+            if (marker is TacticalPointResource point && point != current &&
+                scorePoint(point) is float score && score > bestScore)
+            {
+                bestScore = score;
+                bestPoint = point;
+            }
+        }
 
-            if (point.MaxAgentCapacity <= 0)
-                continue;
+        return bestPoint;
+
+        float? scorePoint(TacticalPointResource point)
+        {
+            if (!GodotObject.IsInstanceValid(point) || !point.Enabled ||
+                !point.SupportsRole(query.Role) || point.MaxAgentCapacity <= 0)
+                return null;
 
             int usedCapacity = occupancies.TryGetValue(point.GetInstanceId(), out int occupied)
                 ? occupied
                 : 0;
+            if (point == current)
+                usedCapacity--;
             if (usedCapacity >= point.MaxAgentCapacity)
-                continue;
+                return null;
 
             Vector3 candidatePosition = toWorldPosition(point.Position);
             float distanceToAgent = candidatePosition.DistanceTo(agentPosition);
             float distanceToTarget = candidatePosition.DistanceTo(targetPosition);
 
             if (!_passesDistanceConstraints(point, query, distanceToAgent, distanceToTarget))
-                continue;
+                return null;
 
             if (point.RequireLineOfSight || query.RequireLineOfSight)
             {
@@ -143,12 +175,12 @@ public partial class TacticalAreaResource : Resource
                     catch (Exception exception)
                     {
                         GD.PushError($"Tactical line-of-sight test failed: {exception}");
-                        continue;
+                        return null;
                     }
                 }
 
                 if (!targetVisible)
-                    continue;
+                    return null;
             }
 
             float proximityScore = 1f / (1f + distanceToAgent);
@@ -158,20 +190,12 @@ public partial class TacticalAreaResource : Resource
             float capacityScore = (point.MaxAgentCapacity - usedCapacity) / (float)point.MaxAgentCapacity;
             float suitabilityScore = MathF.Max(0f, point.Suitability);
 
-            float score =
+            return
                 proximityScore * _safeWeight(AgentProximityWeight) +
                 targetDistanceScore * _safeWeight(TargetDistanceWeight) +
                 capacityScore * _safeWeight(AvailableCapacityWeight) +
                 suitabilityScore * _safeWeight(TacticalSuitabilityWeight);
-
-            if (score > bestScore)
-            {
-                bestScore = score;
-                bestPoint = point;
-            }
         }
-
-        return bestPoint;
     }
 
     /// <summary>Finds the first enabled spawn point matching the requested ID and role.</summary>

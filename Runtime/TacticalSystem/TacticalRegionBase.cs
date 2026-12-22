@@ -17,6 +17,9 @@ internal sealed class TacticalRegionBase
     private readonly Dictionary<ulong, Dictionary<ulong, TacticalPointResource>> _agentClaims = new();
     private readonly Dictionary<ulong, (Node Agent, Action Callback)> _agentExitCallbacks = new();
     private readonly List<MarkerPointResource> _subscribedPointResources = new();
+    /// <summary>Changes whenever a reserved slot becomes available.</summary>
+    internal ulong ReleaseVersion { get; private set; }
+
     private bool _batchScheduled;
     private int _batchGeneration;
 
@@ -61,7 +64,11 @@ internal sealed class TacticalRegionBase
     }
 
     /// <summary>Immediately evaluates and claims the best position that satisfies a query.</summary>
-    public bool TryClaimPosition(TacticalPositionQuery query, out TacticalPositionResult result)
+    /// <param name="query">The agent, role, target and selection constraints.</param>
+    /// <param name="result">The assigned position, or an unsuccessful result if no point qualifies.</param>
+    /// <param name="minimumImprovement">The score margin required to change a valid claim, or null to reuse it without reevaluation.</param>
+    /// <returns>Whether the query produced an assignment.</returns>
+    public bool TryClaimPosition(TacticalPositionQuery query, out TacticalPositionResult result, float? minimumImprovement = null)
     {
         result = new TacticalPositionResult(null, Vector3.Zero);
         if (query == null || Area == null || !GodotObject.IsInstanceValid(Area) ||
@@ -72,24 +79,36 @@ internal sealed class TacticalRegionBase
         _pruneInvalidClaims();
 
         ulong agentId = query.Agent.GetInstanceId();
+        TacticalPointResource? current = null;
         if (_agentClaims.TryGetValue(agentId, out Dictionary<ulong, TacticalPointResource>? existingClaims))
         {
             // One assignment per role per agent makes repeated requests idempotent.
             foreach (TacticalPointResource existingPoint in existingClaims.Values)
             {
-                if (existingPoint.SupportsRole(query.Role))
-                {
-                    result = new TacticalPositionResult(existingPoint, _toWorldPosition(existingPoint.Position));
-                    return true;
-                }
+                if (!existingPoint.SupportsRole(query.Role))
+                    continue;
+
+                current = existingPoint;
+                break;
             }
         }
 
-        TacticalPointResource? point = Area.FindBestTacticalPoint(
-            query,
-            _pointOccupancies,
-            _toWorldPosition,
-            _getNodeWorldPosition);
+        TacticalPointResource? point = current != null && !minimumImprovement.HasValue
+            ? current
+            : Area.FindBestTacticalPoint(query, _pointOccupancies, _toWorldPosition, _getNodeWorldPosition,
+                current, minimumImprovement.GetValueOrDefault());
+
+        // Rank first, with the old slot still reserved. Only a real transfer changes occupancy.
+        if (current != null)
+        {
+            if (point == current)
+            {
+                result = new TacticalPositionResult(current, _toWorldPosition(current.Position));
+                return true;
+            }
+
+            ReleasePosition(query.Agent, current);
+        }
 
         if (point == null)
             return false;
@@ -327,10 +346,11 @@ internal sealed class TacticalRegionBase
 
         foreach ((ulong agentId, Dictionary<ulong, TacticalPointResource> claims) in agents)
         {
+            bool validAgent = _agentExitCallbacks.TryGetValue(agentId, out var owner) && _isValidSpatialNode(owner.Agent);
             List<KeyValuePair<ulong, TacticalPointResource>> pointClaims = new(claims);
             foreach ((ulong pointId, TacticalPointResource point) in pointClaims)
             {
-                bool pointIsValid = GodotObject.IsInstanceValid(point) &&
+                bool pointIsValid = validAgent && GodotObject.IsInstanceValid(point) &&
                     point.Enabled && Area != null && Area.MarkerPoints.Contains(point);
                 if (pointIsValid)
                     continue;
@@ -372,6 +392,7 @@ internal sealed class TacticalRegionBase
         if (!_pointOccupancies.TryGetValue(pointId, out int occupied))
             return;
 
+        ReleaseVersion++;
         if (occupied <= 1)
             _pointOccupancies.Remove(pointId);
         else

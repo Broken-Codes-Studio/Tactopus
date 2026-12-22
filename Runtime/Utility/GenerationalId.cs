@@ -2,6 +2,7 @@ namespace Addons.Tactopus.Utility;
 
 public readonly struct GenerationalId
 {
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly uint Value;
 
     public GenerationalId(uint value)

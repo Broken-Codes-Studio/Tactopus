@@ -8,12 +8,15 @@ using System;
 public sealed class TacticalPositionQuery
 {
     /// <summary>The agent requesting a position.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly Node Agent;
 
     /// <summary>The project-defined tactical role requested by the agent.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly StringName Role;
 
     /// <summary>The target used for distance and visibility evaluation.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1051", Justification = "Preserve the public readonly field contract.")]
     public readonly Node Target;
 
     /// <summary>Whether the target is currently visible to the agent. Used as the visibility fallback when no point-specific test is supplied.</summary>
